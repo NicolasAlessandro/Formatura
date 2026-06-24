@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contador do Desafio com Cronômetro</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #eef2f3;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 480px;
+            width: 100%;
+        }
+        h2 {
+            margin-top: 0;
+            color: #333;
+            font-size: 20px;
+        }
+        /* Estilos do Timer */
+        .timer {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 25px;
+        }
+        .box {
+            background: #2c3e50;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            min-width: 65px;
+        }
+        .number {
+            font-size: 22px;
+            font-weight: bold;
+            display: block;
+        }
+        .label {
+            font-size: 11px;
+            text-transform: uppercase;
+            opacity: 0.8;
+        }
+        /* Estilos da Grade (7 Colunas) */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+        }
+        .day-header {
+            font-weight: bold;
+            font-size: 12px;
+            color: #7f8c8d;
+            padding-bottom: 5px;
+            text-transform: uppercase;
+        }
+        .day-cell {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            height: 45px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            font-size: 13px;
+            font-weight: 600;
+            color: #495057;
+            letter-spacing: -0.5px;
+        }
+        /* Dia atual em destaque */
+        .day-cell.today {
+            background: #e3f2fd;
+            border-color: #2196f3;
+            color: #0d47a1;
+        }
+        /* Marcação de X nos dias completados */
+        .day-cell.completed::after {
+            content: "X";
+            position: absolute;
+            color: #e74c3c;
+            font-size: 28px;
+            font-weight: 900;
+            line-height: 1;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.85;
+        }
+        .day-cell.completed {
+            background: #f1f2f6;
+            color: #ced4da;
+        }
+        /* Espaços vazios no calendário */
+        .day-cell.empty {
+            background: transparent;
+            border-color: transparent;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 id="title">Contagem Regressiva</h2>
+    
+    <div class="timer">
+        <div class="box"><span class="number" id="days">00</span><div class="label">Dias</div></div>
+        <div class="box"><span class="number" id="hours">00</span><div class="label">Horas</div></div>
+        <div class="box"><span class="number" id="minutes">00</span><div class="label">Min</div></div>
+        <div class="box"><span class="number" id="seconds">00</span><div class="label">Seg</div></div>
+    </div>
+
+    <div class="calendar-grid">
+        <div class="day-header">Dom</div>
+        <div class="day-header">Seg</div>
+        <div class="day-header">Ter</div>
+        <div class="day-header">Qua</div>
+        <div class="day-header">Qui</div>
+        <div class="day-header">Sex</div>
+        <div class="day-header">Sáb</div>
+    </div>
+
+    <div class="calendar-grid" id="calendarDays"></div>
+</div>
+
+<script>
+    // 1. DEFINA A DATA DE INÍCIO E FIM DO PRAZO AQUI
+    // Meses no JavaScript começam em 0 (5 = Junho, 6 = Julho)
+    const startDate = new Date(2026, 5, 18, 0, 0, 0); // 18 de Junho
+    const targetDate = new Date(2026, 6, 31, 23, 59, 59); // 31 de Julho
+
+    const msPerDay = 1000 * 60 * 60 * 24;
+    
+    // Calcula automaticamente o total de dias do cronograma
+    const totalDaysTarget = Math.floor((targetDate.getTime() - startDate.getTime()) / msPerDay) + 1; 
+
+    function updateCountdown() {
+        const now = new Date();
+        const distance = targetDate.getTime() - now.getTime();
+
+        const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+        document.getElementById("days").innerText = String(Math.max(0, days)).padStart(2, '0');
+        document.getElementById("hours").innerText = String(Math.max(0, hours)).padStart(2, '0');
+        document.getElementById("minutes").innerText = String(Math.max(0, minutes)).padStart(2, '0');
+        document.getElementById("seconds").innerText = String(Math.max(0, seconds)).padStart(2, '0');
+
+        if (distance < 0) {
+            clearInterval(timerInterval);
+            document.getElementById("title").innerText = `Prazo de ${totalDaysTarget} Dias Concluído!`;
+        }
+    }
+
+    function generateCalendar() {
+        const grid = document.getElementById("calendarDays");
+        grid.innerHTML = ""; 
+
+        const now = new Date();
+        const todayPure = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+        // Obtém o dia da semana em que o desafio começa (0 = Domingo, 4 = Quinta, etc.)
+        const startDayOfWeek = startDate.getDay(); 
+
+        // Adiciona os blocos invisíveis para alinhar o primeiro dia com a coluna correta
+        for (let i = 0; i < startDayOfWeek; i++) {
+            const emptyCell = document.createElement("div");
+            emptyCell.classList.add("day-cell", "empty");
+            grid.appendChild(emptyCell);
+        }
+
+        // Preenche os dias reais
+        for (let i = 0; i < totalDaysTarget; i++) {
+            const cell = document.createElement("div");
+            cell.classList.add("day-cell");
+
+            // Calcula a data real iterando dia a dia
+            const cellDate = new Date(startDate.getTime() + (i * msPerDay));
+            const dayStr = String(cellDate.getDate()).padStart(2, '0');
+            const monthStr = String(cellDate.getMonth() + 1).padStart(2, '0');
+            
+            // Formata a visualização (DD/MM)
+            cell.innerText = `${dayStr}/${monthStr}`;
+
+            const cellPure = new Date(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate()).getTime();
+
+            // Marcação visual
+            if (cellPure < todayPure) {
+                cell.classList.add("completed");
+            } 
+            else if (cellPure === todayPure) {
+                cell.classList.add("today");
+            }
+
+            grid.appendChild(cell);
+        }
+    }
+
+    // Inicialização do sistema
+    generateCalendar();
+    updateCountdown();
+    const timerInterval = setInterval(updateCountdown, 1000);
+</script>
+
+</body>
+</html>
